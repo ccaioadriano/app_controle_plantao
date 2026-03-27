@@ -8,9 +8,7 @@
     "herd_mcp": false,
     "mcp": true,
     "nightwatch_mcp": false,
-    "packages": [
-        "nativephp/mobile"
-    ],
+    "packages": [],
     "sail": false,
     "skills": [
         "livewire-development",
