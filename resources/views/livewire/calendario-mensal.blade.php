@@ -103,6 +103,12 @@
                             <span class="w-4 h-4 rounded-full flex-shrink-0" style="background-color: {{ $plantao['cor'] }}"></span>
                             <span class="font-medium text-gray-800">{{ $plantao['nome'] }}</span>
                             <span class="ml-auto text-xs text-green-600 font-medium">Trabalha</span>
+                            <button
+                                wire:click="iniciarTroca({{ $plantao['id'] }}, '{{ $plantao['nome'] }}', '{{ $diaSelecionado['data'] }}')"
+                                class="ml-2 text-xs text-blue-600 hover:text-blue-800 font-medium"
+                            >
+                                Trocar dia
+                            </button>
                         </div>
                     @endforeach
                 </div>
@@ -117,6 +123,99 @@
                     </div>
                 @endif
             @endif
+        </div>
+    </div>
+    @endif
+
+    {{-- Modal de troca de plantão --}}
+    @if($mostrarModalTroca && !$mostrarAlertaConflito)
+    <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" wire:click.self="cancelarTroca">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-semibold text-gray-800">Trocar plantão</h3>
+                <button wire:click="cancelarTroca" class="text-gray-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <p class="text-sm text-gray-600 mb-4">
+                Mover plantão de <span class="font-semibold">{{ $trocaEscalaNome }}</span>
+                do dia <span class="font-semibold">{{ $trocaDataOriginal ? \Carbon\Carbon::parse($trocaDataOriginal)->format('d/m/Y') : '' }}</span>
+            </p>
+
+            <div class="mb-4">
+                <label for="trocaDataNova" class="block text-sm font-medium text-gray-700 mb-1">Nova data</label>
+                <input
+                    type="date"
+                    id="trocaDataNova"
+                    wire:model="trocaDataNova"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                @error('trocaDataNova')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="flex gap-3">
+                <button
+                    wire:click="cancelarTroca"
+                    class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
+                >
+                    Cancelar
+                </button>
+                <button
+                    wire:click="confirmarTroca"
+                    class="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+                >
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- Popup de conflito --}}
+    @if($mostrarAlertaConflito)
+    <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" wire:click.self="cancelarTroca">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl">
+            <div class="flex items-center gap-2 mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <h3 class="text-base font-semibold text-gray-800">Conflito detectado!</h3>
+            </div>
+
+            <p class="text-sm text-gray-600 mb-3">
+                No dia <span class="font-semibold">{{ $trocaDataNova ? \Carbon\Carbon::parse($trocaDataNova)->format('d/m/Y') : '' }}</span>
+                {{ $trocaEscalaNome }} vai colidir com:
+            </p>
+
+            <div class="space-y-2 mb-4">
+                @foreach($conflitosDetectados as $conflito)
+                    <div class="flex items-center gap-3 p-3 rounded-lg bg-red-50">
+                        <span class="w-4 h-4 rounded-full flex-shrink-0" style="background-color: {{ $conflito['cor'] }}"></span>
+                        <span class="font-medium text-gray-800">{{ $conflito['nome'] }}</span>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="flex gap-3">
+                <button
+                    wire:click="voltarParaTroca"
+                    class="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
+                >
+                    Escolher outro dia
+                </button>
+                <button
+                    wire:click="salvarTroca"
+                    class="flex-1 px-4 py-2 text-sm font-medium text-white bg-amber-600 rounded-lg hover:bg-amber-700"
+                >
+                    Salvar mesmo assim
+                </button>
+            </div>
         </div>
     </div>
     @endif
