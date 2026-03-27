@@ -1,0 +1,50 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: plantoes_app
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - sqlite_data:/var/www/html/database
+      - storage_data:/var/www/html/storage
+      - public_data:/var/www/html/public
+    networks:
+      - plantoes
+    healthcheck:
+      test: ["CMD-SHELL", "php -r \"fsockopen('127.0.0.1', 9000);\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+
+  nginx:
+    image: nginx:alpine
+    container_name: plantoes_nginx
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9001:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - public_data:/var/www/html/public:ro
+    networks:
+      - plantoes
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost/up || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+networks:
+  plantoes:
+    driver: bridge
+
+volumes:
+  sqlite_data:
+  storage_data:
+  public_data:
