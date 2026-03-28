@@ -42,13 +42,9 @@ wait_for_healthy() {
     log "Aguardando $service ficar saudavel (max ${max_wait}s)..."
     while [ $elapsed -lt $max_wait ]; do
         local status
-        local container_id
-        container_id=$(dc ps -q "$service" 2>/dev/null)
-        if [ -z "$container_id" ]; then
-            status="missing"
-        else
-            status=$(docker inspect --format='{{.State.Health.Status}}' "$container_id" 2>/dev/null || echo "missing")
-        fi
+        local container_name
+        container_name=$(dc ps -q "$service" 2>/dev/null)
+        status=$(docker inspect --format='{{.State.Health.Status}}' "$container_name" 2>/dev/null || echo "missing")
         if [ "$status" = "healthy" ]; then
             log "$service saudavel em ${elapsed}s."
             return 0
