@@ -3,41 +3,43 @@
 namespace App\Services;
 
 use App\Models\Escala;
-use App\Models\PlantaoTroca;
+use App\Models\PlantaoOverride;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 class PlantaoService
 {
     /**
-     * @param  Collection<int, PlantaoTroca>|null  $trocas  Trocas pré-carregadas para evitar N+1
+     * Verifica se é dia de trabalho considerando overrides.
+     *
+     * @param  Collection<int, PlantaoOverride>|null  $overrides  Overrides pré-carregados para evitar N+1
      */
-    public function isDiaTrabalho(Escala $escala, Carbon $data, ?Collection $trocas = null): bool
+    public function isDiaTrabalho(Escala $escala, Carbon $data, ?Collection $overrides = null): bool
     {
         $alvo = $data->copy()->startOfDay();
 
-        if ($trocas === null) {
-            $trocas = $escala->trocas;
+        if ($overrides === null) {
+            $overrides = $escala->overrides;
         }
 
-        $foiTrocadoDaqui = $trocas->contains(
-            fn (PlantaoTroca $troca) => $troca->escala_id === $escala->id
-                && $troca->data_original->startOfDay()->eq($alvo)
+        $override = $overrides->first(
+            fn (PlantaoOverride $o) => $o->escala_id === $escala->id
+                && $o->data->startOfDay()->eq($alvo)
         );
 
-        if ($foiTrocadoDaqui) {
-            return false;
+        if ($override !== null) {
+            return $override->is_trabalho;
         }
 
-        $foiTrocadoParaCa = $trocas->contains(
-            fn (PlantaoTroca $troca) => $troca->escala_id === $escala->id
-                && $troca->data_nova->startOfDay()->eq($alvo)
-        );
+        return $this->isDiaTrabalhoPorCiclo($escala, $data);
+    }
 
-        if ($foiTrocadoParaCa) {
-            return true;
-        }
-
+    /**
+     * Cálculo puro do ciclo, sem considerar overrides.
+     */
+    public function isDiaTrabalhoPorCiclo(Escala $escala, Carbon $data): bool
+    {
+        $alvo = $data->copy()->startOfDay();
         $inicio = Carbon::parse($escala->data_inicio)->startOfDay();
 
         if ($alvo->lt($inicio)) {
@@ -60,7 +62,7 @@ class PlantaoService
         $inicio = Carbon::create($ano, $mes, 1)->startOfDay();
         $fim = $inicio->copy()->endOfMonth();
 
-        $trocasPorEscala = $this->carregarTrocasDoMes($escalas, $inicio, $fim);
+        $overridesPorEscala = $this->carregarOverridesDoMes($escalas, $inicio, $fim);
 
         $dias = [];
         $atual = $inicio->copy();
@@ -70,7 +72,7 @@ class PlantaoService
                 fn (Escala $escala) => $this->isDiaTrabalho(
                     $escala,
                     $atual,
-                    $trocasPorEscala->get($escala->id, collect())
+                    $overridesPorEscala->get($escala->id, collect())
                 )
             )->values();
 
@@ -87,20 +89,17 @@ class PlantaoService
     }
 
     /**
-     * Carrega todas as trocas relevantes para o mês, agrupadas por escala_id.
+     * Carrega todos os overrides relevantes para o mês, agrupados por escala_id.
      *
-     * @return Collection<int, Collection<int, PlantaoTroca>>
+     * @return Collection<int, Collection<int, PlantaoOverride>>
      */
-    private function carregarTrocasDoMes(Collection $escalas, Carbon $inicio, Carbon $fim): Collection
+    private function carregarOverridesDoMes(Collection $escalas, Carbon $inicio, Carbon $fim): Collection
     {
         $escalaIds = $escalas->pluck('id');
 
-        return PlantaoTroca::query()
+        return PlantaoOverride::query()
             ->whereIn('escala_id', $escalaIds)
-            ->where(function ($query) use ($inicio, $fim) {
-                $query->whereBetween('data_original', [$inicio, $fim])
-                    ->orWhereBetween('data_nova', [$inicio, $fim]);
-            })
+            ->whereBetween('data', [$inicio, $fim])
             ->get()
             ->groupBy('escala_id');
     }

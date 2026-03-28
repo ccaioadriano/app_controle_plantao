@@ -2,22 +2,25 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class PlantaoTroca extends Model
+class PlantaoOverride extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'escala_id',
-        'data_original',
-        'data_nova',
+        'data',
+        'is_trabalho',
     ];
 
     protected function casts(): array
     {
         return [
-            'data_original' => 'date',
-            'data_nova' => 'date',
+            'data' => 'date',
+            'is_trabalho' => 'boolean',
         ];
     }
 

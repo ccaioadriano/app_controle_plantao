@@ -5,23 +5,9 @@ namespace App\Services;
 class ConflitoService
 {
     /**
-     * Extrai apenas os dias com conflito de um calendário calculado.
-     *
-     * @param array $diasCalendario Saída de PlantaoService::calcularMes()
-     * @return array Dias que possuem conflito
-     */
-    public function filtrarConflitos(array $diasCalendario): array
-    {
-        return array_values(array_filter(
-            $diasCalendario,
-            fn(array $dia) => $dia['tem_conflito']
-        ));
-    }
-
-    /**
      * Conta total de plantões por escala e total de conflitos no mês.
      *
-     * @param array $diasCalendario Saída de PlantaoService::calcularMes()
+     * @param  array  $diasCalendario  Saída de PlantaoService::calcularMes()
      */
     public function estatisticas(array $diasCalendario): array
     {
@@ -35,15 +21,15 @@ class ConflitoService
 
             foreach ($dia['plantoes'] as $escala) {
                 $porEscala[$escala->id] = [
-                    'nome'      => $escala->nome,
-                    'cor'       => $escala->cor,
-                    'plantoes'  => ($porEscala[$escala->id]['plantoes'] ?? 0) + 1,
+                    'nome' => $escala->nome,
+                    'cor' => $escala->cor,
+                    'plantoes' => ($porEscala[$escala->id]['plantoes'] ?? 0) + 1,
                 ];
             }
         }
 
         return [
-            'por_escala'      => array_values($porEscala),
+            'por_escala' => array_values($porEscala),
             'total_conflitos' => $totalConflitos,
         ];
     }

@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Escala extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'nome',
         'tipo_escala',
@@ -25,8 +28,8 @@ class Escala extends Model
         ];
     }
 
-    public function trocas(): HasMany
+    public function overrides(): HasMany
     {
-        return $this->hasMany(PlantaoTroca::class);
+        return $this->hasMany(PlantaoOverride::class);
     }
 }
