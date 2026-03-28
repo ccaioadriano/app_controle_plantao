@@ -11,7 +11,6 @@
         body { font-family: 'Manrope', sans-serif; }
     </style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @livewireStyles
 </head>
 <body class="bg-gray-50 min-h-screen flex flex-col items-center justify-center px-4">
 
@@ -29,6 +28,6 @@
         {{ $slot }}
     </div>
 
-    @livewireScripts
+
 </body>
 </html>
