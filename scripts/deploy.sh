@@ -90,6 +90,10 @@ dc up -d app
 
 wait_for_healthy app 60
 
+# -- 3.1. Migrations ---------------------------------------------------------
+log "Executando migrations..."
+dc exec app php artisan migrate --force
+
 # Recria nginx para reconectar ao app atualizado
 log "Recarregando nginx..."
 dc up -d --force-recreate nginx
